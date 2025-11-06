@@ -1,0 +1,159 @@
+<!--
+ @license Copyright 2022 Google LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>🎥 Video Content Signals Demo</title>
+    <meta
+      name="description"
+      content="Conceptual demo showing video frame analysis and IAB category classification"
+    />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="./demo.js" async></script>
+    <script src="/dist/vcsg.bundle.js" defer></script>
+  </head>
+  <body>
+    <div class="container">
+      <header class="demo-header rounded-2 border">
+        <h3>🎥 Video Content Signals Demo</h3>
+        <p class="demo-description">
+          <strong>Conceptual Demo:</strong> This tool extracts frames from video,
+          analyzes them using MobileNet, and maps results to IAB categories for
+          advertising signals.
+        </p>
+      </header>
+
+      <div class="demo-workflow rounded-2 border info-section">
+        <h4>ℹ️ Process Overview</h4>
+        <table class="workflow-table">
+          <thead>
+            <tr>
+              <th>Process Step</th>
+              <th>Description</th>
+              <th>Technical Implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Frame Extraction</strong></td>
+              <td>Extract video frame in browser</td>
+              <td>Canvas API captures current video frame</td>
+            </tr>
+            <tr>
+              <td><strong>2. Frame Analysis</strong></td>
+              <td>Analyze brightness, colors, and POI</td>
+              <td>Image preprocessing and enhancement</td>
+            </tr>
+            <tr>
+              <td><strong>3. AI Classification</strong></td>
+              <td>Use MobileNet for object detection</td>
+              <td>TensorFlow.js MobileNet v2 model</td>
+            </tr>
+            <tr>
+              <td><strong>4. IAB Mapping</strong></td>
+              <td>Map results to advertising categories</td>
+              <td>Statistical mapping to IAB taxonomy</td>
+            </tr>
+            <tr>
+              <td><strong>5. Signal Generation</strong></td>
+              <td>Create PPS for AdManager</td>
+              <td>Structured data output for advertising</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="demo-section rounded-2 border">
+        <h4>🧪 Interactive Demo</h4>
+
+        <div class="main-layout">
+          <div class="left-column">
+            <div class="video-selection">
+              <select id="video-selector" class="video-selector">
+                <option value="video/demo_video_1.mp4">📹 Demo Video 1</option>
+                <option value="video/demo_video_2.mp4">📹 Demo Video 2</option>
+                <option value="video/demo_video_3.mp4">📹 Demo Video 3</option>
+              </select>
+            </div>
+
+            <video
+              id="video"
+              width="640"
+              autoplay
+              muted
+              preload="auto"
+              playsinline
+              loop
+              controls
+            >
+              <source id="video-source" src="video/demo_video.mp4" type="video/mp4" />
+            </video>
+
+            <div id="banner"></div>
+
+            <div id="analysis" class="analysis-section">
+              <div id="current_frame" class="frame-box"></div>
+              <div id="result" class="result-box"></div>
+            </div>
+
+            <div class="controls">
+              <button onclick="captureAndPredict()" class="primary-btn">
+                📸 Analyze Current Frame
+              </button>
+              <button id="start_analysis" onclick="startAnalyse()" class="secondary-btn">
+                ⏱️ Start Auto-Analysis
+              </button>
+              <button id="stop_analysis" onclick="stopAnalyse()" class="danger-btn">
+                ⛔ Stop Analysis
+              </button>
+            </div>
+          </div>
+
+          <div id="list_of_frames" class="right-column">
+
+            <div id="device_info" class="info-box rounded-2 border">
+              Preparing AI model and gathering device capabilities...
+            </div>
+
+            <div class="frame-table-container rounded-2 border">
+              <table id="frame_table">
+                <thead>
+                  <tr>
+                    <th>🖼️ Captured Frame</th>
+                    <th>🤖 AI Detection</th>
+                    <th>📂 IAB Category</th>
+                    <th>📈 Confidence</th>
+                    <th>🕒 Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="demo-footer rounded-2 border">
+        <div class="disclaimer">
+          <strong>⚠️ Conceptual Demo Only:</strong> This is a proof-of-concept
+          demonstration. Not intended for production use. No affiliation with
+          Google or IAB.
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

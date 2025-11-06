@@ -1,0 +1,247 @@
+/**
+ * @license Copyright 2025 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+body {
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  margin: 0;
+  background-color: #f7f7f7;
+  color: #333;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.5rem;
+}
+
+.demo-header {
+  margin: 0 0 0.5rem 0;
+  padding: 0.75rem;
+  text-align: center;
+  background-color: #fff;
+}
+
+.demo-header h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+}
+
+.demo-workflow, .demo-section, .demo-footer {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+}
+
+.demo-section {
+  padding: 0.75rem 1rem;
+  background-color: #fff;
+}
+
+.workflow-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.workflow-table th,
+.workflow-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.workflow-table th {
+  background-color: #f5f5f5;
+  font-weight: bold;
+}
+
+h4, h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.25rem;
+}
+
+h5 {
+  font-size: 1.1rem;
+}
+
+.video-selector {
+  width: 100%;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  background-color: #fff;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+.video-selector:hover {
+  border-color: #007acc;
+}
+
+.video-selector:focus {
+  outline: none;
+  border-color: #007acc;
+  box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.2);
+}
+
+video {
+  width: 100%;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+}
+
+.controls {
+  text-align: center;
+  margin: 1rem 0;
+}
+
+button {
+  margin: 0 5px;
+  padding: 10px 15px;
+  font-size: 15px;
+  background-color: #007acc;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #005ea1;
+}
+
+.primary-btn {
+  background-color: #4285f4;
+}
+
+.secondary-btn {
+  background-color: #34a853;
+}
+
+.danger-btn {
+  background-color: #ea4335;
+}
+
+.main-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.left-column, .right-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 500px;
+}
+
+.left-column {
+  justify-content: space-between;
+}
+
+#banner {
+  height: 64px;
+  background: #eee;
+  text-align: center;
+  font-size: 32px;
+  line-height: 64px;
+  margin: 0.5rem 0;
+}
+
+#analysis {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+}
+
+#device_info {
+  font-family: monospace;
+  background: #f4f4f4;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  text-align: center;
+  border-radius: 4px;
+}
+
+#current_frame {
+  border: 2px dashed #aaa;
+  min-width: 224px;
+  min-height: 224px;
+}
+
+.result-box {
+  white-space: pre-line;
+  padding: 10px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  flex-grow: 1;
+  min-width: 200px;
+}
+
+.frame-table-container {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 400px;
+}
+
+#frame_table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#frame_table th,
+#frame_table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+#frame_table th {
+  background-color: #eee;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.demo-footer {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.disclaimer {
+  background: #fff3cd;
+  padding: 0.75rem;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.rounded-2 {
+  border-radius: 6px !important;
+}
+
+.border {
+  border: 1px solid #dee2e6 !important;
+}
+
+.info-section {
+  background: #fff;
+  border-left: 4px solid #2196f3;
+}

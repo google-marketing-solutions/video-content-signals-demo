@@ -1,0 +1,21 @@
+{
+  "name": "vcsg-demo",
+  "version": "1.0.0",
+  "description": "Video Content Signal Generator Demo",
+  "main": "dist/vcsg.bundle.js",
+  "scripts": {
+    "build": "webpack",
+    "start": "webpack serve --open",
+    "upgrade": "npx npm-check -u --skip-unused && npm install && npm update && npm prune && npm audit fix"
+  },
+  "dependencies": {
+    "@tensorflow-models/mobilenet": "^2.1.1",
+    "@tensorflow/tfjs": "^4.22.0"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0",
+    "webpack": "^5.90.0",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^5.2.1"
+  }
+}

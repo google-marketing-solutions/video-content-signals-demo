@@ -28,10 +28,8 @@ class VideoFramePreprocessing {
     let bestScore = -Infinity;
     let bestRegion = null;
 
-    const aspectRatio = 1; // For square 224x224 output
-
-    const cropHeight = Math.min(height, Math.round(width / aspectRatio));
-    const cropWidth = Math.round(cropHeight * aspectRatio);
+    const cropHeight = Math.min(height, width); // Square crop (1:1 aspect ratio)
+    const cropWidth = cropHeight;
 
     const maxX = width - cropWidth;
     const maxY = height - cropHeight;
@@ -137,11 +135,8 @@ class VideoFramePreprocessing {
     const outputCanvas = this.cloneCanvas(canvas);
     const context = outputCanvas.getContext("2d");
 
-    // Base sharpening kernel (unsharp mask)
-    const baseWeights = [0, -1, 0, -1, 5, -1, 0, -1, 0];
-
-    // Scale weights with factor
-    const weights = baseWeights.map((w) =>
+    // Base sharpening kernel (unsharp mask) scaled with factor
+    const weights = [0, -1, 0, -1, 5, -1, 0, -1, 0].map((w) =>
       w === 5 ? 1 + 4 * factor : w * factor
     );
     const side = 3;

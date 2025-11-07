@@ -27,13 +27,13 @@ class LabelMapper {
 
   /**
    * Maps predictions to a safe category, ignoring banned labels.
-   * @param {!Array=} predictions
-   * @return {{
+   * @param {Array} predictions
+   * @returns {{
    *   label: string,
    *   category: string,
    *   probability: number,
    *   safe: boolean,
-   *   reason: ?string
+   *   reason?: string
    * }}
    */
   static mapPredictions(predictions = []) {
@@ -59,6 +59,7 @@ class LabelMapper {
       }
     }
 
+    // Fallback when no valid label found
     const topLabel = predictions[0]?.className ?? "Unknown";
     const fallback = this._fallbackFromHistory();
 

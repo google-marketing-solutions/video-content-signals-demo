@@ -20,14 +20,14 @@
  */
 
 class VideoElementDetector {
-  static lastDetectedVideo = null;
+  static #lastDetectedVideo = null;
 
   /**
    * Returns a valid <video> element that is ready to use.
    * If multiple are found, the largest one is returned.
    * Dispatches a "video-detected" event on the window if successful.
-   * @param {string|?HTMLVideoElement=} target - Selector or direct video element.
-   * @return {?HTMLVideoElement}
+   * @param {string|HTMLVideoElement|null} target - Selector or direct video element.
+   * @returns {HTMLVideoElement|null}
    */
   static getVideoElement(target = "video") {
     let selectedVideo = null;
@@ -54,11 +54,9 @@ class VideoElementDetector {
 
     if (
       selectedVideo &&
-      selectedVideo !== VideoElementDetector.lastDetectedVideo
+      selectedVideo !== VideoElementDetector.#lastDetectedVideo
     ) {
-      VideoElementDetector.lastDetectedVideo = selectedVideo;
-
-      // Log & event only if it's a new video element
+      VideoElementDetector.#lastDetectedVideo = selectedVideo;
       window.dispatchEvent(
         new CustomEvent("video-detected", {
           detail: { video: selectedVideo },

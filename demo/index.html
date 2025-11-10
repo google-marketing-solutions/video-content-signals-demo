@@ -1,12 +1,12 @@
 <!--
  @license Copyright 2022 Google LLC
-
+ 
  Licensed under the Apache License, Version 2.0 (the "License");
  you may not use this file except in compliance with the License.
  You may obtain a copy of the License at
-
+ 
    http://www.apache.org/licenses/LICENSE-2.0
-
+ 
  Unless required by applicable law or agreed to in writing, software
  distributed under the License is distributed on an "AS IS" BASIS,
  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -38,15 +38,21 @@
       </header>
 
       <div class="demo-workflow rounded-2 border info-section">
-        <h4>ℹ️ Process Overview</h4>
-        <table class="workflow-table">
-          <thead>
-            <tr>
-              <th>Process Step</th>
-              <th>Description</th>
-              <th>Technical Implementation</th>
-            </tr>
-          </thead>
+        <h4 class="process-header">
+          <span>ℹ️ Process Overview</span>
+          <button id="toggle-process" class="toggle-btn" title="Show/Hide Process Overview">
+            <span class="toggle-icon">▼</span>
+          </button>
+        </h4>
+        <div id="process-content" class="process-content">
+          <table class="workflow-table">
+            <thead>
+              <tr>
+                <th>Process Step</th>
+                <th>Description</th>
+                <th>Technical Implementation</th>
+              </tr>
+            </thead>
           <tbody>
             <tr>
               <td><strong>1. Frame Extraction</strong></td>
@@ -75,6 +81,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       <div class="demo-section rounded-2 border">
@@ -99,11 +106,12 @@
               playsinline
               loop
               controls
+              crossorigin="anonymous"
             >
-              <source id="video-source" src="video/demo_video.mp4" type="video/mp4" />
+              <source id="video-source" src="video/demo_video_1.mp4" type="video/mp4" />
             </video>
 
-            <div id="banner"></div>
+            <div id="banner">Category Detection Area</div>
 
             <div id="analysis" class="analysis-section">
               <div id="current_frame" class="frame-box"></div>
@@ -111,7 +119,7 @@
             </div>
 
             <div class="controls">
-              <button onclick="captureAndPredict()" class="primary-btn">
+              <button id="analyze_frame" onclick="captureAndPredict()" class="primary-btn">
                 📸 Analyze Current Frame
               </button>
               <button id="start_analysis" onclick="startAnalyse()" class="secondary-btn">

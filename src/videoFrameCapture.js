@@ -42,17 +42,13 @@ class VideoFrameCapture {
       document.body.appendChild(canvas);
     }
 
-    const videoWidth = video.videoWidth;
-    const videoHeight = video.videoHeight;
-
     // 1. Create analysis canvas and draw video
     const analysisCanvas = document.createElement("canvas");
-    analysisCanvas.width = videoWidth;
-    analysisCanvas.height = videoHeight;
-    const analysisCtx = analysisCanvas.getContext("2d", {
+    analysisCanvas.width = video.videoWidth;
+    analysisCanvas.height = video.videoHeight;
+    analysisCanvas.getContext("2d", {
       willReadFrequently: true,
-    });
-    analysisCtx.drawImage(video, 0, 0);
+    }).drawImage(video, 0, 0);
 
     // 2. Get best crop region based on visual analysis
     const region = VideoFramePreprocessing.getBestCropRegion(
@@ -64,17 +60,26 @@ class VideoFrameCapture {
     canvas.width = targetSize;
     canvas.height = targetSize;
     const targetCtx = canvas.getContext("2d", { willReadFrequently: true });
-    targetCtx.drawImage(
-      video,
-      region.x,
-      region.y,
-      region.width,
-      region.height,
-      0,
-      0,
-      targetSize,
-      targetSize
-    );
+
+    try {
+      if (!video.hasAttribute("crossorigin")) {
+        video.setAttribute("crossorigin", "anonymous");
+      }
+
+      targetCtx.drawImage(
+        video,
+        region.x,
+        region.y,
+        region.width,
+        region.height,
+        0,
+        0,
+        targetSize,
+        targetSize
+      );
+    } catch (error) {
+      console.error("Error drawing video to canvas:", error);
+    }
 
     // 4. Apply enhancements (brightness, saturation, sharpness)
     const improvedCanvas = VideoFramePreprocessing.prepareCaptureFrame(

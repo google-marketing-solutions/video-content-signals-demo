@@ -22,23 +22,14 @@
 let analyseTimer = null;
 let lastFrameElement = null;
 let history = [];
+let processOverviewCollapsed = false;
 
-/**
- * Creates a table cell with the given text content.
- * @param {string} content The text content to set for the cell.
- * @return {!HTMLTableCellElement} The created table cell element.
- */
 function createTextCell(content) {
   const td = document.createElement("td");
   td.textContent = content;
   return td;
 }
 
-/**
- * Creates a table cell containing a canvas with a downscaled copy of the provided source canvas.
- * @param {!HTMLCanvasElement} sourceCanvas The source canvas to draw from.
- * @return {!HTMLTableCellElement} The created table cell element with the canvas.
- */
 function createCanvasCell(sourceCanvas) {
   const td = document.createElement("td");
   const canvas = document.createElement("canvas");
@@ -50,11 +41,6 @@ function createCanvasCell(sourceCanvas) {
   return td;
 }
 
-/**
- * Performs a device benchmark and updates the UI with the results.
- * It retrieves device information, including cores, RAM, benchmark duration,
- * score, and alpha, and displays them in the device info section.
- */
 async function performBenchmark() {
   const result = await VCSG.getDeviceBenchmark();
   if (!result) return;
@@ -72,107 +58,232 @@ async function performBenchmark() {
   deviceBenchmark.appendChild(div);
 }
 
-/**
- * Captures a video frame, analyzes it, and updates the UI with the results.
- * It captures a frame from the video, clones it for display, analyzes it using
- * VCSG, and updates the table with the results, including label, category,
- * probability, and processing times. It also updates the banner with stable
- * predictions and manages a history of categories for stability checks.
- */
 function captureAndPredict() {
   const tableBody = document.querySelector("#frame_table tbody");
   const currentFrame = document.getElementById("current_frame");
 
-  if (lastFrameElement) currentFrame.removeChild(lastFrameElement);
+  // Clear previous frames and messages
+  while (currentFrame.firstChild) {
+    currentFrame.removeChild(currentFrame.firstChild);
+  }
+  lastFrameElement = null;
 
   const startTime = performance.now();
-  const capturedVideoFrame = VCSG.captureVideoFrame();
-  capturedVideoFrame.then((frameElement) => {
-    const clonedCanvas = frameElement.cloneNode(true);
-    const ctx = clonedCanvas.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(frameElement, 0, 0);
-    const frameProcessingTime = performance.now();
 
-    clonedCanvas.style.display = "inline-block";
-    clonedCanvas.id = "cloned_frame_" + Date.now();
-    currentFrame.appendChild(clonedCanvas);
-    lastFrameElement = clonedCanvas;
+  // Show loading indicator
+  const loadingIndicator = document.createElement("div");
+  loadingIndicator.textContent = "Capturing frame...";
+  loadingIndicator.style.padding = "10px";
+  loadingIndicator.style.textAlign = "center";
+  currentFrame.appendChild(loadingIndicator);
 
-    VCSG.analyzeVideoFrame(frameElement).then((result) => {
-      // Processing time
-      const endTime = performance.now();
-      const captureTime = (frameProcessingTime - startTime).toFixed(1);
-      const analysisTime = (endTime - frameProcessingTime).toFixed(1);
-      const totalTime = (endTime - startTime).toFixed(1);
+  VCSG.captureVideoFrame()
+    .then((frameElement) => {
+      // Remove loading indicator
+      if (loadingIndicator.parentNode) {
+        loadingIndicator.parentNode.removeChild(loadingIndicator);
+      }
 
-      // Category name and safe status
-      const categoryName = result.category.name;
-      const safeCategory = result.category.safe ? "✅" : "❌";
-
-      // Create a new row in the table for the prediction result
-      const row = document.createElement("tr");
-      row.appendChild(createCanvasCell(frameElement));
-      row.appendChild(createTextCell("🏷️ " + result.label));
-      row.appendChild(
-        createTextCell("📂 " + categoryName + " " + safeCategory)
+      // Remove any existing error messages
+      const errorMessages = currentFrame.querySelectorAll(
+        'div[style*="color: red"]'
       );
-      row.appendChild(createProbabilityCell(result.probability));
-      row.appendChild(createTextCell(`🕒 ${totalTime}ms`));
-      tableBody.prepend(row);
+      errorMessages.forEach((msg) => {
+        if (msg.parentNode) {
+          msg.parentNode.removeChild(msg);
+        }
+      });
 
-      // If a low probability prediction is made, compare the last 5 categories and check if we have at least 2 matching categories to assume a stable prediction.
-      // If a high probability prediction is made, compare the last 5 categories and check if we have at least 1 matching categories to assume a stable prediction.
-      const lastFiveCategories = history.slice(-5);
-      const entriesToCheck = result.probability >= 0.75 ? 1 : 2;
-      const stablePrediction =
-        lastFiveCategories.length >= entriesToCheck &&
-        lastFiveCategories.filter((cat) => cat === categoryName).length >=
-          entriesToCheck;
+      // Check if frameElement is null
+      if (!frameElement) {
+        console.error("Captured video frame is null. Aborting processing.");
 
-      // If the prediction is stable, add or update a banner with the category name.
-      if (stablePrediction) {
-        const banner = document.getElementById("banner");
-        banner.textContent = categoryName;
+        // Show error message in the UI
+        const errorMsg = document.createElement("div");
+        errorMsg.textContent =
+          "⚠️ Could not capture video frame. Verify that video is playing.";
+        errorMsg.style.color = "red";
+        errorMsg.style.padding = "10px";
+        errorMsg.style.textAlign = "center";
+        currentFrame.appendChild(errorMsg);
+
+        // If in auto-analysis mode, the timer will automatically try again
+        // If in manual mode, the user needs to click the button again
+        return;
       }
 
-      // Add category name to history.
-      history.push(categoryName);
-      if (history.length > 10) {
-        history.shift();
+      try {
+        const clonedCanvas = frameElement.cloneNode(true);
+        const ctx = clonedCanvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(frameElement, 0, 0);
+        const frameProcessingTime = performance.now();
+
+        clonedCanvas.style.display = "inline-block";
+        clonedCanvas.id = "cloned_frame_" + Date.now();
+        currentFrame.appendChild(clonedCanvas);
+        lastFrameElement = clonedCanvas;
+
+        VCSG.analyzeVideoFrame(frameElement)
+          .then((result) => {
+            // Processing time
+            const endTime = performance.now();
+            const captureTime = (frameProcessingTime - startTime).toFixed(1);
+            const analysisTime = (endTime - frameProcessingTime).toFixed(1);
+            const totalTime = (endTime - startTime).toFixed(1);
+
+            // Category name and safe status
+            const categoryName = result.category.name;
+            const safeCategory = result.category.safe ? "✅" : "❌";
+
+            // Create a new row in the table for the prediction result
+            const row = document.createElement("tr");
+            row.appendChild(createCanvasCell(frameElement));
+            row.appendChild(createTextCell("🏷️ " + result.label));
+            row.appendChild(
+              createTextCell("📂 " + categoryName + " " + safeCategory)
+            );
+            row.appendChild(createProbabilityCell(result.probability));
+            row.appendChild(createTextCell(`🕒 ${totalTime}ms`));
+            tableBody.prepend(row);
+
+            // Check for stable prediction (requires fewer matches with high confidence)
+            const lastFiveCategories = history.slice(-5);
+            const entriesToCheck = result.probability >= 0.75 ? 1 : 2;
+            const stablePrediction =
+              lastFiveCategories.length >= entriesToCheck &&
+              lastFiveCategories.filter((cat) => cat === categoryName).length >=
+                entriesToCheck;
+
+            // If the prediction is stable, add or update a banner with the category name.
+            if (stablePrediction) {
+              const banner = document.getElementById("banner");
+              const previousContent = banner.textContent;
+
+              // Update banner content
+              banner.textContent = categoryName;
+
+              // Only trigger animation if content actually changed
+              if (previousContent !== categoryName) {
+                // Remove the class to reset animation
+                banner.classList.remove("highlight");
+
+                // Force a reflow to restart the animation
+                void banner.offsetWidth;
+
+                // Add the highlight class to trigger the animation
+                banner.classList.add("highlight");
+
+                // Remove highlight class after animation completes
+                setTimeout(() => {
+                  banner.classList.remove("highlight");
+                }, 2000);
+              }
+            }
+
+            // Add category name to history.
+            history.push(categoryName);
+            if (history.length > 10) {
+              history.shift();
+            }
+
+            // Update the result box with the latest prediction
+            const resultBox = document.getElementById("result");
+            resultBox.replaceChildren();
+            const lines = [
+              "🏷️ Label: " + result.label,
+              "🔤 Text: " + (result.text || "(no text)"),
+              "📂 Category: " + categoryName + " " + safeCategory,
+              "📈 Probability: " + (result.probability * 100).toFixed(1) + "%",
+              `🕒 Capture: ${captureTime}ms, Analyze: ${analysisTime}ms, Total: ${totalTime}ms`,
+            ];
+            for (const line of lines) {
+              const div = document.createElement("div");
+              div.textContent = line;
+              resultBox.appendChild(div);
+            }
+          })
+          .catch((error) => {
+            console.error("Error analyzing video frame:", error);
+
+            // Show error message in the UI
+            const resultBox = document.getElementById("result");
+            if (resultBox) {
+              resultBox.replaceChildren();
+              const errorDiv = document.createElement("div");
+              errorDiv.textContent =
+                "❌ Error: Could not analyze frame. " + error.message;
+              errorDiv.style.color = "red";
+              resultBox.appendChild(errorDiv);
+            }
+          });
+      } catch (error) {
+        console.error("Error processing frame:", error);
+
+        // Show error message in UI
+        const errorMsg = document.createElement("div");
+        errorMsg.textContent = "❌ Error: " + error.message;
+        errorMsg.style.color = "red";
+        currentFrame.appendChild(errorMsg);
+      }
+    })
+    .catch((error) => {
+      console.error("Error capturing video frame:", error);
+
+      // Remove loading indicator
+      if (loadingIndicator.parentNode) {
+        loadingIndicator.parentNode.removeChild(loadingIndicator);
       }
 
-      // Update the result box with the latest prediction
-      const resultBox = document.getElementById("result");
-      resultBox.replaceChildren();
-      const lines = [
-        "🏷️ Label: " + result.label,
-        "🔤 Text: " + (result.text || "(no text)"),
-        "📂 Category: " + categoryName + " " + safeCategory,
-        "📈 Probability: " + (result.probability * 100).toFixed(1) + "%",
-        `🕒 Capture: ${captureTime}ms, Analyze: ${analysisTime}ms, Total: ${totalTime}ms`,
-      ];
-      for (const line of lines) {
-        const div = document.createElement("div");
-        div.textContent = line;
-        resultBox.appendChild(div);
-      }
+      // Remove existing error messages before showing a new one
+      const errorMessages = currentFrame.querySelectorAll(
+        'div[style*="color: red"]'
+      );
+      errorMessages.forEach((msg) => {
+        if (msg.parentNode) {
+          msg.parentNode.removeChild(msg);
+        }
+      });
+
+      // Show error in UI
+      const errorMsg = document.createElement("div");
+      errorMsg.textContent = "❌ Error capturing frame: " + error.message;
+      errorMsg.style.color = "red";
+      errorMsg.style.padding = "10px";
+      errorMsg.style.textAlign = "center";
+      currentFrame.appendChild(errorMsg);
     });
-  });
 }
 
-/**
- * Starts the analysis process by setting up an interval to capture and predict
- * video frames. It also updates the UI buttons to reflect the new state.
- */
 function startAnalyse() {
   if (analyseTimer) clearInterval(analyseTimer);
-  analyseTimer = setInterval(captureAndPredict, 1000);
+  analyseTimer = setInterval(captureAndPredict, 900);
+
+  // Auto-start video if paused
+  const videoElement = document.getElementById("video");
+  if (videoElement && videoElement.paused) {
+    console.log("[VCSDemo] Starting video playback automatically");
+    videoElement
+      .play()
+      .then(() => {
+        console.log("[VCSDemo] Video playback started successfully");
+      })
+      .catch((err) => {
+        console.warn("[VCSDemo] Could not auto-start video:", err);
+
+        const deviceInfo = document.getElementById("device_info");
+        if (deviceInfo) {
+          const playbackDiv = document.createElement("div");
+          playbackDiv.style.color = "orange";
+          playbackDiv.textContent =
+            "⚠️ Please click on the video to start playback";
+          deviceInfo.appendChild(playbackDiv);
+        }
+      });
+  }
+
   updateAnalyseButtons();
 }
 
-/**
- * Stops the analysis process by clearing the interval and updating the UI buttons.
- */
 function stopAnalyse() {
   if (analyseTimer) {
     clearInterval(analyseTimer);
@@ -181,24 +292,19 @@ function stopAnalyse() {
   updateAnalyseButtons();
 }
 
-/**
- * Updates the UI buttons to reflect the current analysis state.
- * Disables the start button if analysis is running and enables it otherwise.
- * Disables the stop button if analysis is not running and enables it otherwise.
- */
 function updateAnalyseButtons() {
   const startButton = document.getElementById("start_analysis");
   const stopButton = document.getElementById("stop_analysis");
+  const analyzeFrameButton = document.getElementById("analyze_frame");
+
   const isRunning = analyseTimer !== null;
+
+  // Set disabled state
   startButton.disabled = isRunning;
   stopButton.disabled = !isRunning;
+  analyzeFrameButton.disabled = isRunning;
 }
 
-/**
- * Creates a table cell containing a probability with emoji.
- * @param {number} probability The probability value.
- * @return {!HTMLTableCellElement} The created table cell element.
- */
 function createProbabilityCell(probability) {
   const td = document.createElement("td");
   const percent = (probability * 100).toFixed(1);
@@ -212,10 +318,7 @@ function createProbabilityCell(probability) {
 }
 
 /**
- * Initializes the video selector functionality.
- * It sets up an event listener for the video selector to change the video source
- * and reload the video element when a new video is selected. It also clears
- * existing analysis results when switching videos.
+ * Initialize video selector functionality
  */
 function initializeVideoSelector() {
   const videoSelector = document.getElementById("video-selector");
@@ -234,18 +337,40 @@ function initializeVideoSelector() {
     // Update the video source
     videoSource.src = selectedVideo;
 
-    // Reload the video with the new source
-    videoElement.load();
+    // Stop current analysis
+    stopAnalyse();
 
     // Clear any existing analysis results when switching videos
     clearAnalysisResults();
+
+    // Reload the video with the new source
+    videoElement.load();
+
+    // Setup event listener to start analysis when the new video is ready
+    videoElement.addEventListener(
+      "canplaythrough",
+      () => {
+        console.log(
+          `[VCSDemo] New video ready, starting analysis and playback`
+        );
+
+        startAnalyse();
+        videoElement
+          .play()
+          .then(() => {
+            console.log("[VCSDemo] Video playback started successfully");
+          })
+          .catch((err) => {
+            console.warn("[VCSDemo] Autoplay prevented:", err);
+          });
+      },
+      { once: true }
+    );
   });
 }
 
 /**
- * Clears the analysis results from the UI.
- * It removes all rows from the frame table, removes the last displayed frame,
- * clears the result box, clears the banner, and resets the analysis history.
+ * Clear analysis results when switching videos
  */
 function clearAnalysisResults() {
   // Clear the results table
@@ -256,8 +381,10 @@ function clearAnalysisResults() {
 
   // Clear the current frame display
   const currentFrame = document.getElementById("current_frame");
-  if (currentFrame && lastFrameElement) {
-    currentFrame.removeChild(lastFrameElement);
+  if (currentFrame) {
+    while (currentFrame.firstChild) {
+      currentFrame.removeChild(currentFrame.firstChild);
+    }
     lastFrameElement = null;
   }
 
@@ -270,24 +397,88 @@ function clearAnalysisResults() {
   // Clear the banner
   const banner = document.getElementById("banner");
   if (banner) {
+    const previousContent = banner.textContent;
     banner.textContent = "";
+
+    // If there was previously content, show clearing animation
+    if (previousContent) {
+      banner.classList.remove("highlight");
+      void banner.offsetWidth;
+      banner.classList.add("highlight");
+
+      setTimeout(() => {
+        banner.classList.remove("highlight");
+      }, 2000);
+    }
   }
 
   // Reset analysis history
   history = [];
 
+  // Update button states
+  updateAnalyseButtons();
+
   console.log("[VCSDemo] Analysis results cleared for new video");
 }
 
 /**
- * Initializes the demo application.
- * It performs the device benchmark, initializes the video selector,
- * adds cache debugging functions to the window, sets up an event listener
- * for model upgrade events, and logs a message to the console.
+ * Initialize the video and analysis process once the VCSG framework is ready
  */
+function initializeVCSG() {
+  const videoElement = document.getElementById("video");
+  if (!videoElement) return;
+
+  console.log("[VCSDemo] VCSG ready, initializing video and analysis");
+
+  // Reset video and analysis state
+  videoElement.pause();
+  clearAnalysisResults();
+  startAnalyse();
+
+  // Attempt to play the video
+  videoElement
+    .play()
+    .then(() => {
+      console.log("[VCSDemo] Video playback started successfully");
+    })
+    .catch((err) => {
+      console.warn("[VCSDemo] Autoplay prevented:", err);
+
+      const deviceInfo = document.getElementById("device_info");
+      if (deviceInfo) {
+        const playbackDiv = document.createElement("div");
+        playbackDiv.style.color = "orange";
+        playbackDiv.textContent =
+          "⚠️ Please click on the video to start playback";
+        deviceInfo.appendChild(playbackDiv);
+      }
+    });
+}
+
 window.addEventListener("DOMContentLoaded", async () => {
   performBenchmark();
   initializeVideoSelector();
+
+  // Initialize VCSG when ready
+  if (window.VCSG) {
+    console.log("[VCSDemo] VCSG already available");
+    initializeVCSG();
+  } else {
+    console.log("[VCSDemo] Waiting for VCSG to be ready...");
+
+    const observer = new MutationObserver((mutations, obs) => {
+      if (window.VCSG) {
+        console.log("[VCSDemo] VCSG is now available");
+        initializeVCSG();
+        obs.disconnect();
+      }
+    });
+
+    observer.observe(document, {
+      childList: true,
+      subtree: true,
+    });
+  }
 
   // Add cache debugging functions to window for console testing
   window.debugCache = async () => {
@@ -307,8 +498,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   };
 
   // Listen for model upgrade events
-  window.addEventListener('vcsg-model-upgraded', (event) => {
-    console.log(`🔄 Model upgraded to α${event.detail.alpha} (~${event.detail.size}MB)`);
+  window.addEventListener("vcsg-model-upgraded", (event) => {
+    console.log(
+      `🔄 Model upgraded to α${event.detail.alpha} (~${event.detail.size}MB)`
+    );
 
     // Update the device info display
     const deviceInfo = document.getElementById("device_info");
@@ -319,6 +512,40 @@ window.addEventListener("DOMContentLoaded", async () => {
       deviceInfo.appendChild(upgradeDiv);
     }
   });
+
+  // Setup collapsible process overview section
+  const toggleProcessBtn = document.getElementById("toggle-process");
+  const processContent = document.getElementById("process-content");
+  const toggleIcon = document.querySelector(".toggle-icon");
+
+  if (toggleProcessBtn && processContent) {
+    toggleProcessBtn.addEventListener("click", function () {
+      processOverviewCollapsed = !processOverviewCollapsed;
+
+      if (processOverviewCollapsed) {
+        processContent.classList.add("collapsed");
+        toggleIcon.classList.add("collapsed");
+      } else {
+        processContent.classList.remove("collapsed");
+        toggleIcon.classList.remove("collapsed");
+      }
+    });
+
+    const processHeader = document.querySelector(".process-header");
+    if (processHeader) {
+      processHeader.addEventListener("click", function (event) {
+        if (
+          event.target !== toggleProcessBtn &&
+          !toggleProcessBtn.contains(event.target)
+        ) {
+          toggleProcessBtn.click();
+        }
+      });
+    }
+  }
+
+  // Initialize button states
+  updateAnalyseButtons();
 
   console.log("🔧 Cache debug functions available: debugCache(), clearCache()");
 });

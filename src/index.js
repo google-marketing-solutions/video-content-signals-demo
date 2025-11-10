@@ -30,15 +30,11 @@ import { StructuredDataExporter } from "./structuredDataExporter.js";
  * Provides methods for video frame analysis and content classification.
  */
 class Framework {
-  constructor() {
-    /** @private {boolean} */
-    this.isModelReady_ = false;
-  }
+  constructor() {}
 
   prepare() {
     console.log("[Video Content Signals Demo] Preparing framework...");
     VideoFrameClassification.loadModel();
-    this.isModelReady_ = true;
   }
 
   async getDeviceBenchmark() {
@@ -52,21 +48,18 @@ class Framework {
         }GB), Score: ${benchmark.score}, Alpha: ${benchmark.alpha}`
       );
     } else {
-      console.warn("[Video Content Signals Demo] No device benchmark available.");
+      console.warn(
+        "[Video Content Signals Demo] No device benchmark available."
+      );
     }
     return benchmark;
   }
 
   /**
    * Finds a video element on the page and analyzes the current frame.
-   * @return {!Promise<?{label: string, category: string, probability: number, text: string}>}
+   * @returns {Promise<{label: string, category: string, probability: number, text: string}|null>}
    */
   async findAndAnalyzeCurrentFrame() {
-    if (!this.isModelReady_) {
-      console.warn("[Video Content Signals Demo] Model is not ready.");
-      return null;
-    }
-
     const video = VideoElementDetector.getVideoElement();
     if (!video) return null;
 
@@ -84,7 +77,7 @@ class Framework {
 
   /**
    * Captures a canvas from the video element if available.
-   * @return {!Promise<?HTMLCanvasElement>}
+   * @returns {Promise<HTMLCanvasElement|null>}
    */
   async captureVideoFrame() {
     const video = VideoElementDetector.getVideoElement();
@@ -104,15 +97,10 @@ class Framework {
 
   /**
    * Analyses a captured canvas and returns classification results.
-   * @param {!HTMLCanvasElement} canvas
-   * @return {!Promise<?{ label: string, category: string, probability: number, text: string }>}
+   * @param {HTMLCanvasElement} canvas
+   * @returns {Promise<{ label: string, category: string, probability: number, text: string }>}
    */
   async analyzeVideoFrame(canvas) {
-    if (!this.isModelReady_) {
-      console.warn("[Video Content Signals Demo] Model is not ready.");
-      return null;
-    }
-
     const predictions = await VideoFrameClassification.classify(canvas);
     const topPrediction = predictions[0] || {
       className: "Unknown",
@@ -147,10 +135,9 @@ class Framework {
           `🔤 Text: ${result.text ? result.text : "(no text detected)"}`
         );
 
-        const dataUrl = canvas.toDataURL("image/png");
         console.log(
           "%c ",
-          `font-size:1px; padding:80px 160px; background:url(${dataUrl}) no-repeat; background-size: contain;`
+          `font-size:1px; padding:80px 160px; background:url(${canvas.toDataURL("image/png")}) no-repeat; background-size: contain;`
         );
       } else {
         console.warn("⚠️ No result from analysis");
@@ -162,7 +149,6 @@ class Framework {
 
   /**
    * Debug function to check model caching status
-   * @return {!Promise<?{cache: boolean, entries: number, keys: !Array<string>}>}
    */
   async debugCache() {
     try {
@@ -195,12 +181,16 @@ window.VCSG = Instance;
 
 // Adding lazy loading for the model
 window.addEventListener("DOMContentLoaded", async () => {
-  const hasVideo = !!document.querySelector('video');
+  const hasVideo = !!document.querySelector("video");
   if (hasVideo) {
-    console.info("[Video Content Signals Demo] Video element found. Preparing model...");
+    console.info(
+      "[Video Content Signals Demo] Video element found. Preparing model..."
+    );
     await VCSG.prepare();
   } else {
-    console.info("[Video Content Signals Demo] No video element found. Delaying model preparation.");
+    console.info(
+      "[Video Content Signals Demo] No video element found. Delaying model preparation."
+    );
   }
 });
 

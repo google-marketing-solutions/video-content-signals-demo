@@ -118,7 +118,9 @@ export const labelToCategoryMap = {
   "sax, saxophone": "Concerts & Music Events",
   harp: "Concerts & Music Events",
   "harmonica, mouth organ, harp, mouth harp": "Concerts & Music Events",
-  "drum, membranophone, tympan": "Concerts & Music Events",
+  drum: "Concerts & Music Events",
+  membranophone: "Concerts & Music Events",
+  tympan: "Concerts & Music Events",
 
   confectionery: "Shops & Places",
   "candy store": "Shops & Places",
@@ -130,6 +132,8 @@ export const labelToCategoryMap = {
   coast: "Beach & Seaside",
   beach: "Beach & Seaside",
   "lifeguard tower": "Beach & Seaside",
+  "flagpole": "Beach & Seaside",
+  "flagstaff": "Beach & Seaside",
 
   beaker: "Home & Furniture",
   sofa: "Home & Furniture",
@@ -137,6 +141,8 @@ export const labelToCategoryMap = {
   lamp: "Home & Furniture",
   table: "Home & Furniture",
   chair: "Home & Furniture",
+  "studio couch": "Home & Furniture",
+  "day bed": "Home & Furniture",
 
   television: "Technology",
   computer: "Technology",
